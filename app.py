@@ -43,8 +43,8 @@ class ResNet6Ch(nn.Module):
         new = nn.Conv2d(6, old.out_channels, kernel_size=old.kernel_size, stride=old.stride, padding=old.padding, bias=False)
         with torch.no_grad():
             # Initialize: copy ImageNet weights for first 3 channels; duplicate for ELA channels.
-            new.weight[:, :3, :, :] = old.weight
-            new.weight[:, 3:, :, :] = old.weight
+            new.weight[:, :3, :, :] = old.weight / 2.0
+            new.weight[:, 3:, :, :] = old.weight / 2.0
         m.conv1 = new
 
         # Replace classifier head for binary logit.
@@ -223,7 +223,7 @@ def analyze_compression_artifacts(image: Image.Image) -> dict:
 
 def load_model():
     global model
-    model_path = Path("runs/smoke/best_model.pt")
+    model_path = Path("runs/real_vs_ai/best_model.pt")
     if model_path.exists():
         checkpoint = torch.load(model_path, map_location=device)
         model = ResNet6Ch(base=checkpoint.get("base_model", "resnet18"), pretrained=False)
@@ -275,9 +275,10 @@ def predict():
         heatmap = cam_map.squeeze().detach().cpu().numpy()
         heatmap = cv2.resize(heatmap, (image.size[0], image.size[1]))
 
-        # Create heatmap overlay
-        heatmap_colored = cv2.applyColorMap((heatmap * 255).astype(np.uint8), cv2.COLORMAP_JET)
-        heatmap_img = Image.fromarray(heatmap_colored)
+        # Create heatmap overlay (cv2 uses BGR, need to convert to RGB for PIL)
+        heatmap_colored_bgr = cv2.applyColorMap((heatmap * 255).astype(np.uint8), cv2.COLORMAP_JET)
+        heatmap_colored_rgb = cv2.cvtColor(heatmap_colored_bgr, cv2.COLOR_BGR2RGB)
+        heatmap_img = Image.fromarray(heatmap_colored_rgb)
 
         # Overlay on original image
         base = image.convert("RGBA")
@@ -484,5 +485,5 @@ def download_report(analysis_id):
 
 if __name__ == '__main__':
     load_model()
-    port = int(os.environ.get('PORT', 7860))
+    port = int(os.environ.get('PORT', 5000))
     app.run(host='0.0.0.0', port=port, debug=False)

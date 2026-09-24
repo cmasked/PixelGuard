@@ -1,70 +1,120 @@
-# Image Forgery Detection Web App
+<div align="center">
+  <h1>🔍 PixelGuard AI</h1>
+  <p><strong>Deep Learning Image Forensics & Manipulation Detection</strong></p>
 
-A web application for detecting image forgery using deep learning and Error Level Analysis (ELA).
+  [![Python 3.12](https://img.shields.io/badge/Python-3.12-blue.svg)](https://www.python.org/)
+  [![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-red.svg)](https://pytorch.org/)
+  [![Flask](https://img.shields.io/badge/Flask-Web%20App-lightgrey.svg)](https://flask.palletsprojects.com/)
+  [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
+</div>
 
-## Features
+<br>
 
-- **Image Upload**: Drag and drop or select images to analyze
-- **Real-time Analysis**: Uses a trained ResNet model with ELA preprocessing
-- **Confidence Meter**: Visual confidence score display
-- **Tampered Region Heatmap**: Grad-CAM visualization of suspicious regions
-- **Interactive Charts**: Probability distribution and confidence metrics
+PixelGuard AI is an advanced forensic web application designed to detect whether an image is **Authentic** or digitally **Tampered**. It goes beyond traditional metadata analysis by using deep learning to analyze microscopic compression artifacts and visually explain its predictions.
 
-## Setup
+## ✨ Key Features
 
-1. **Install Dependencies**:
-   ```bash
-   pip install -r requirements.txt
-   ```
+- 🖼️ **Error Level Analysis (ELA)**: Exposes invisible JPEG compression artifacts often left behind by splicing or copy-pasting.
+- 🧠 **Modified ResNet50**: A custom 6-channel deep learning model that processes both standard RGB and ELA tensors simultaneously.
+- 🔍 **Grad-CAM Explainability**: Generates real-time heatmaps that explicitly localize and highlight tampered regions.
+- 📊 **Forensics Report**: Provides comprehensive PDF reports detailing artifact scores, EXIF metadata, and confidence metrics.
+- 🚀 **Full-Stack Web UI**: Intuitive Flask-based web interface for instant drag-and-drop analysis.
 
-2. **Train the Model** (if not already trained):
-   ```bash
-   python train_casia2.py --mode train --dataset_root CASIA2.0_revised --out_dir runs/smoke
-   ```
+---
 
-3. **Run the Web App**:
-   ```bash
-   python app.py
-   ```
+## 🏗️ Architecture & How It Works
 
-4. **Open in Browser**:
-   Navigate to `http://localhost:5000`
+```text
+Input Image
+    │
+    ├── ELA Preprocessing  →  Exposes JPEG compression artifacts
+    │
+    ├── ResNet50 (6-ch)    →  Learns spatial + artifact features
+    │
+    ├── Binary Classifier  →  Authentic / Tampered
+    │
+    └── Grad-CAM           →  Visual Heatmap of suspicious regions
+```
 
-## Model Architecture
+Instead of standard 3-channel (RGB) input, our ResNet architecture's first convolutional layer is modified to accept **6 channels**. We concatenate the raw RGB image with the ELA-processed image, allowing the network to simultaneously learn semantic content and microscopic artifact patterns.
 
-- **Base Model**: ResNet18/ResNet50 with 6 input channels (RGB + ELA RGB)
-- **Preprocessing**: Error Level Analysis (ELA) for artifact detection
-- **Output**: Binary classification (Authentic vs Tampered)
+---
 
-## Files
+## 🚀 Quick Start (Local Setup)
 
-- `app.py`: Flask web application
-- `train_casia2.py`: Training and inference script
-- `templates/index.html`: Web interface
-- `requirements.txt`: Python dependencies
-- `CASIA2.0_revised/`: Dataset directory (not included)
+### 1. Install Dependencies
+It is highly recommended to use a virtual environment (Python 3.10+):
+```bash
+python -m venv .venv
+# Activate:
+# Windows: .\.venv\Scripts\Activate.ps1
+# Linux/Mac: source .venv/bin/activate
 
-## Usage
+# Install build tools and dependencies
+pip install setuptools wheel
+pip install -r requirements.txt
+```
 
-1. Upload an image by dragging it to the upload area or clicking "Choose File"
-2. The app will analyze the image and display:
-   - Prediction (Authentic/Tampered)
-   - Confidence score with visual meter
-   - Original image
-   - Tampered region heatmap overlay
-   - Probability charts
+### 2. Pre-Trained Model
+*Note: Due to GitHub file size limits, the trained `.pt` weights are ignored in the repository.*
+Place your trained checkpoint at: `runs/real_vs_ai/best_model.pt`.
 
-## Technical Details
+### 3. Run the Web App
+```bash
+python app.py
+```
+Open `http://localhost:5000` in your web browser.
 
-- **ELA Processing**: Images are recompressed at 90% JPEG quality and the difference is enhanced
-- **Grad-CAM**: Uses gradient-weighted class activation mapping for heatmap generation
-- **Preprocessing**: Images are resized to 224x224, normalized with ImageNet statistics
+---
 
-## Requirements
+## 🐳 Docker Setup
 
-- Python 3.8+
-- PyTorch 2.0+
-- Flask
-- OpenCV
-- Pillow
-- NumPy
+Don't want to deal with Python environments? Run PixelGuard AI via Docker:
+
+```bash
+# Build the Docker image
+docker build -t pixelguard-ai .
+
+# Run the container (maps internal port 5000 to external port 5000)
+docker run -p 5000:5000 pixelguard-ai
+```
+
+---
+
+## 🧠 Training Your Own Model
+
+PixelGuard provides two different training pipelines depending on your dataset structure.
+
+### Pipeline A: REAL vs AI / Custom Folders
+If your dataset is organized simply into `REAL/` and `FAKE/` directories:
+```bash
+python train_real_vs_ai.py \
+  --data-dir path/to/your/dataset \
+  --out-dir runs/real_vs_ai \
+  --base-model resnet50 \
+  --epochs 10 \
+  --batch-size 16
+```
+
+### Pipeline B: CASIA 2.0 Dataset
+If you are using the academic CASIA 2.0 dataset (requires `Au/`, `Tp/` and list text files):
+```bash
+python train_casia2.py \
+  --mode train \
+  --dataset_root CASIA2.0_revised \
+  --out_dir runs/casia2
+```
+
+---
+
+## 🔧 Technical Bug Fixes in Latest Version
+
+* **Heatmap Channel Correction**: Fixed OpenCV BGR-to-RGB conversion to accurately display Grad-CAM heatmaps (hot tampered areas now correctly render as red).
+* **Deep Learning Initialization**: Updated the 6-channel ResNet `conv1` initialization to divide inherited ImageNet weights by `2.0`, maintaining correct activation variance and preventing pre-trained weight shock.
+* **Modern Python Compatibility**: Upgraded `requirements.txt` to remove overly strict version pinning, ensuring seamless installation on Python 3.12+ (resolving `pkgutil` deprecation errors).
+* **Port Standardization**: Standardized Dockerfile and Flask application to consistently bind to port `5000`.
+
+---
+
+## 📄 License
+This project is licensed under the MIT License. Feel free to use, modify, and distribute.

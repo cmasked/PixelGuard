@@ -4,7 +4,7 @@ WORKDIR /app
 
 # Install system dependencies
 RUN apt-get update && apt-get install -y \
-    libgl1-般-libsm6 libxext6 libglib2.0-0 \
+    libgl1 libsm6 libxext6 libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy requirements and install Python packages
@@ -17,7 +17,7 @@ COPY templates/ ./templates/
 COPY runs/ ./runs/
 
 # Expose port
-EXPOSE 7860
+EXPOSE 5000
 
 # Run Flask app
 CMD ["python", "app.py"]

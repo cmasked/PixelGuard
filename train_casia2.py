@@ -194,8 +194,8 @@ class ResNet6Ch(nn.Module):
         new = nn.Conv2d(6, old.out_channels, kernel_size=old.kernel_size, stride=old.stride, padding=old.padding, bias=False)
         with torch.no_grad():
             # Initialize: copy ImageNet weights for first 3 channels; duplicate for ELA channels.
-            new.weight[:, :3, :, :] = old.weight
-            new.weight[:, 3:, :, :] = old.weight
+            new.weight[:, :3, :, :] = old.weight / 2.0
+            new.weight[:, 3:, :, :] = old.weight / 2.0
         m.conv1 = new
 
         # Replace classifier head for binary logit.
