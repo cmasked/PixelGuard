@@ -83,10 +83,11 @@ docker run -p 5000:5000 pixelguard-ai
 
 ## 🧠 Training Your Own Model
 
-PixelGuard provides two different training pipelines depending on your dataset structure.
+PixelGuard provides two specialized training pipelines for different forensic tasks: detecting AI-generated images vs. detecting manual photo manipulation (photoshopping).
 
-### Pipeline A: REAL vs AI / Custom Folders
-If your dataset is organized simply into `REAL/` and `FAKE/` directories:
+### Pipeline A: AI-Generated vs. Real Images
+Use this pipeline to train the model to distinguish between authentic photographs and AI-generated images (e.g., Midjourney, DALL-E, Stable Diffusion). 
+This script expects your dataset to be simply organized into `REAL/` and `FAKE/` folders:
 ```bash
 python train_real_vs_ai.py \
   --data-dir path/to/your/dataset \
@@ -96,8 +97,9 @@ python train_real_vs_ai.py \
   --batch-size 16
 ```
 
-### Pipeline B: CASIA 2.0 Dataset
-If you are using the academic CASIA 2.0 dataset (requires `Au/`, `Tp/` and list text files):
+### Pipeline B: Manually Edited/Spliced vs. Real Images (CASIA 2.0)
+Use this pipeline to train the model to detect manual digital manipulation, such as copy-pasting, cloning, and splicing (where ELA thrives). 
+This script is specifically designed for the academic CASIA 2.0 dataset (requires `Au/`, `Tp/` and list text files):
 ```bash
 python train_casia2.py \
   --mode train \
